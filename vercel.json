@@ -15,7 +15,7 @@
       "root": "server",
       "framework": "express",
       "entrypoint": "src/index.ts",
-      "buildCommand": "npm run build && node --input-type=module -e \"import fs from 'node:fs'; fs.writeFileSync('dist/package.json', JSON.stringify({ type: 'module' }));\""
+      "buildCommand": "true"
     }
   },
   "rewrites": [
