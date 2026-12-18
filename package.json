@@ -2,6 +2,7 @@
   "name": "exportbuyer-ai",
   "version": "1.0.0",
   "private": true,
+  "type": "module",
   "description": "ExportBuyer AI – International Export Buyer Discovery & Lead Management System",
   "scripts": {
     "install:all": "npm install --prefix server && npm install --prefix client",

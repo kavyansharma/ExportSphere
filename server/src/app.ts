@@ -3,7 +3,7 @@ import path from 'node:path';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import cors from 'cors';
 import multer from 'multer';
-import { CLIENT_DIST_DIR, config, isGeminiConfigured, isGmailConfigured } from './config.js';
+import { CLIENT_DIST_DIR, config, isGeminiConfigured, isGmailConfigured, isVercel } from './config.js';
 import { attachUser, requireAuth, requireRole } from './middleware/auth.middleware.js';
 import { redactSecrets } from './utils/helpers.js';
 import authRoutes from './routes/auth.routes.js';
@@ -127,9 +127,9 @@ export function createApp(options?: { ensureReady?: () => Promise<void> }) {
   // Marketplace routes (internally guarded: buyer-only browse/favourites, owner/buyer-published media)
   app.use('/api/marketplace', marketplaceRoutes);
 
-  // Serve built React client in production or when client/dist exists
+  // Serve built React client locally or in single-server mode (on Vercel, the client service serves static files)
   const indexHtmlPath = path.join(CLIENT_DIST_DIR, 'index.html');
-  if (fs.existsSync(indexHtmlPath)) {
+  if (!isVercel && fs.existsSync(indexHtmlPath)) {
     // Hashed assets (/assets/*) can be cached safely; disable auto-index so index.html is never stale-cached
     app.use(
       '/assets',
