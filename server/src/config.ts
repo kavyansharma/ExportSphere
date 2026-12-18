@@ -1,3 +1,4 @@
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
@@ -10,7 +11,15 @@ const rootDir = path.resolve(__dirname, '..', '..');
 dotenv.config({ path: path.join(rootDir, '.env') });
 dotenv.config({ path: path.resolve(__dirname, '..', '.env'), override: true });
 
-export const DATA_DIR = path.resolve(__dirname, '..', 'data');
+export const isVercel = Boolean(process.env.VERCEL);
+
+// On Vercel, the deployment directory is read-only; use /tmp for writable fallback storage.
+// For persistent data on Vercel, set DATABASE_URL to a hosted PostgreSQL database.
+export const DATA_DIR = process.env.DATA_DIR
+  ? path.resolve(process.env.DATA_DIR)
+  : isVercel
+    ? path.join(os.tmpdir(), 'exportsphere-data')
+    : path.resolve(__dirname, '..', 'data');
 export const UPLOADS_DIR = path.join(DATA_DIR, 'uploads');
 export const PRODUCT_UPLOADS_DIR = path.join(UPLOADS_DIR, 'products');
 export const SQLITE_PATH = process.env.SQLITE_PATH
@@ -18,14 +27,27 @@ export const SQLITE_PATH = process.env.SQLITE_PATH
   : path.join(DATA_DIR, 'exportbuyer.db');
 export const CLIENT_DIST_DIR = path.join(rootDir, 'client', 'dist');
 
+const vercelPublicHost = (
+  process.env.VERCEL_PROJECT_PRODUCTION_URL ||
+  process.env.VERCEL_URL ||
+  ''
+)
+  .trim()
+  .replace(/^https?:\/\//, '')
+  .replace(/\/+$/, '');
+const defaultAppBaseUrl = vercelPublicHost
+  ? `https://${vercelPublicHost}`
+  : `http://localhost:${Number(process.env.PORT || 4000)}`;
+
 export const config = {
   port: Number(process.env.PORT || 4000),
   nodeEnv: process.env.NODE_ENV || 'development',
   clientOrigin: process.env.CLIENT_ORIGIN || 'http://localhost:5173',
-  appBaseUrl: (process.env.APP_BASE_URL || `http://localhost:${Number(process.env.PORT || 4000)}`)
-    .trim()
-    .replace(/\/+$/, ''),
-  trustProxy: process.env.TRUST_PROXY === 'true' || process.env.TRUST_PROXY === '1',
+  appBaseUrl: (process.env.APP_BASE_URL || defaultAppBaseUrl).trim().replace(/\/+$/, ''),
+  trustProxy:
+    process.env.TRUST_PROXY === 'true' ||
+    process.env.TRUST_PROXY === '1' ||
+    (isVercel && process.env.TRUST_PROXY !== 'false'),
   databaseUrl: (process.env.DATABASE_URL || '').trim(),
   session: {
     cookieName: 'exportsphere_session',

@@ -24,7 +24,7 @@ import campaignsRoutes from './routes/campaigns.routes.js';
 import settingsRoutes from './routes/settings.routes.js';
 import notificationsRoutes from './routes/notifications.routes.js';
 
-export function createApp() {
+export function createApp(options?: { ensureReady?: () => Promise<void> }) {
   const app = express();
   app.disable('x-powered-by');
   if (config.trustProxy) {
@@ -47,6 +47,17 @@ export function createApp() {
   if (config.nodeEnv !== 'production' && !allowedOrigins.includes('http://127.0.0.1:5173')) {
     allowedOrigins.push('http://127.0.0.1:5173');
   }
+  for (const host of [
+    process.env.VERCEL_URL,
+    process.env.VERCEL_BRANCH_URL,
+    process.env.VERCEL_PROJECT_PRODUCTION_URL,
+  ]) {
+    const clean = (host || '').trim().replace(/^https?:\/\//, '').replace(/\/+$/, '');
+    if (clean) {
+      const origin = `https://${clean}`;
+      if (!allowedOrigins.includes(origin)) allowedOrigins.push(origin);
+    }
+  }
 
   app.use(
     cors({
@@ -60,6 +71,14 @@ export function createApp() {
     })
   );
   app.use(express.json({ limit: '5mb' }));
+  if (options?.ensureReady) {
+    const ensureReady = options.ensureReady;
+    app.use((_req, _res, next) => {
+      ensureReady()
+        .then(() => next())
+        .catch(next);
+    });
+  }
   // Check the session cookie on every request and attach req.user if logged in.
   app.use(attachUser);
 
