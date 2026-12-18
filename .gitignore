@@ -1,0 +1,17 @@
+node_modules/
+dist/
+client/dist/
+server/dist/
+server/data/*.db
+server/data/*.db-journal
+server/data/*.db-wal
+server/data/*.db-shm
+server/data/uploads/*.pdf
+server/data/uploads/products/*
+!server/data/uploads/products/.gitkeep
+.env
+server/.env
+client/.env
+*.log
+.DS_Store
+Thumbs.db
